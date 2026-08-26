@@ -1,0 +1,131 @@
+import React, { useRef, useCallback, useEffect, useState } from 'react';
+import Toolbar from './Toolbar';
+import ScoreView from './ScoreView';
+import TabInput from './TabInput';
+import { useSong } from '../../context/SongContext';
+import { saveProject } from '../../hooks/useLocalStorage';
+import { exportTXT, exportImage, downloadText } from '../../utils/exportUtils';
+import { createNote, vexPitchesToTabs, TUNINGS, OPEN_STRINGS, vexPitchToSemitone, semitoneToVexPitch } from '../../utils/noteUtils';
+
+const KEY_TO_NOTE = { a: 'A', b: 'B', c: 'C', d: 'D', e: 'E', f: 'F', g: 'G' };
+
+export default function Editor({ onBack }) {
+  const { state, dispatch } = useSong();
+  const exportContainerRef = useRef(null);
+  const [selectedDuration, setSelectedDuration] = useState('q');
+
+  // Auto-save whenever song data changes
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const { selectedNoteId, selectedMeasureIdx, ...song } = state;
+      saveProject(song);
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [state]);
+
+  // Keyboard shortcut: press a-g to add a note with that pitch
+  useEffect(() => {
+    function handleKeyDown(e) {
+      // Ignore if focus is on any text input / select
+      const tag = document.activeElement?.tagName?.toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+
+      const noteName = KEY_TO_NOTE[e.key.toLowerCase()];
+
+      // Arrow keys: move selected note pitch up/down (semitone; +octave with Shift)
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        if (!state.selectedNoteId) return;
+        e.preventDefault();
+        const step = e.shiftKey ? 12 : 1;
+        const direction = e.key === 'ArrowUp' ? 1 : -1;
+        for (const m of state.measures) {
+          const note = m.notes.find((n) => n.id === state.selectedNoteId);
+          if (!note) continue;
+          const newPitches = note.pitches.map((p) => {
+            const semitone = vexPitchToSemitone(p) + direction * step;
+            return semitoneToVexPitch(Math.max(12, Math.min(semitone, 95))); // C1–B7
+          });
+          dispatch({ type: 'UPDATE_NOTE_PITCH', payload: { noteId: state.selectedNoteId, pitches: newPitches } });
+          break;
+        }
+        return;
+      }
+
+      // Delete key removes the selected note
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        if (state.selectedNoteId) {
+          dispatch({ type: 'DELETE_NOTE', payload: { noteId: state.selectedNoteId } });
+        }
+        return;
+      }
+
+      if (!noteName) return;
+
+      // Try to infer octave from selected note, default 4
+      let octave = 4;
+      if (state.selectedNoteId) {
+        for (const m of state.measures) {
+          const found = m.notes.find((n) => n.id === state.selectedNoteId);
+          if (found && found.pitches[0]) {
+            const parts = found.pitches[0].split('/');
+            if (parts[1]) octave = parseInt(parts[1], 10);
+            break;
+          }
+        }
+      }
+
+      const vexPitch = `${noteName}/${octave}`;
+      const openStrings = TUNINGS[state.tuning]?.strings ?? OPEN_STRINGS;
+      const tabPositions = vexPitchesToTabs([vexPitch], openStrings);
+      const note = createNote({ duration: selectedDuration, pitches: [vexPitch], tabPositions });
+      dispatch({ type: 'ADD_NOTE', payload: { measureIdx: state.selectedMeasureIdx, note } });
+    }
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [state, selectedDuration, dispatch]);
+
+  const handleExportRef = useCallback((el) => {
+    exportContainerRef.current = el;
+  }, []);
+
+  function handleSave() {
+    const { selectedNoteId, selectedMeasureIdx, ...song } = state;
+    saveProject(song);
+    alert('Proyecto guardado');
+  }
+
+  function handleExportTXT() {
+    const { selectedNoteId, selectedMeasureIdx, ...song } = state;
+    const text = exportTXT(song);
+    downloadText(text, `${song.title || 'tablatura'}.txt`);
+  }
+
+  function handleExportImage() {
+    exportImage(exportContainerRef.current, `${state.title || 'tablatura'}.png`);
+  }
+
+  return (
+    <div className="editor">
+      <div className="editor-header">
+        <button className="btn btn-back" onClick={onBack}>← Proyectos</button>
+      </div>
+      <Toolbar
+        onSave={handleSave}
+        onExportTXT={handleExportTXT}
+        onExportImage={handleExportImage}
+        selectedDuration={selectedDuration}
+        onDurationChange={setSelectedDuration}
+      />
+      <div className="editor-body">
+        <div className="score-section">
+          <ScoreView onExportRef={handleExportRef} />
+        </div>
+        <div className="tab-section">
+          <h3 className="section-title">Tablatura</h3>
+          <TabInput />
+        </div>
+      </div>
+    </div>
+  );
+}

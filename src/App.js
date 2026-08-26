@@ -1,25 +1,24 @@
-import logo from './logo.svg';
+import React, { useState } from 'react';
+import { SongProvider } from './context/SongContext';
+import ProjectList from './components/ProjectList/ProjectList';
+import Editor from './components/Editor/Editor';
 import './App.css';
 
-function App() {
+export default function App() {
+  const [view, setView] = useState('list'); // 'list' | 'editor'
+
   return (
-    <div className="App">
-      <header className="App-header">
-        <img src={logo} className="App-logo" alt="logo" />
-        <p>
-          Edit <code>src/App.js</code> and save to reload.
-        </p>
-        <a
-          className="App-link"
-          href="https://reactjs.org"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Learn React
-        </a>
-      </header>
-    </div>
+    <SongProvider>
+      <div className="app">
+        {view === 'list' ? (
+          <ProjectList
+            onOpen={() => setView('editor')}
+            onNew={() => setView('editor')}
+          />
+        ) : (
+          <Editor onBack={() => setView('list')} />
+        )}
+      </div>
+    </SongProvider>
   );
 }
-
-export default App;
