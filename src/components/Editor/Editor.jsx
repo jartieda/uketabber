@@ -129,8 +129,8 @@ export default function Editor({ onBack }) {
     }
   }
 
-  function handleExportImage() {
-    exportImage(exportContainerRef.current, `${state.title || 'tablatura'}.png`, {
+  async function handleExportImage() {
+    await exportImage(exportContainerRef.current, `${state.title || 'tablatura'}.png`, {
       noContent: translate('noContentToExport'),
       error: translate('imageExportError'),
     });

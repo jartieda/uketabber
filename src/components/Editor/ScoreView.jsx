@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useCallback, useState } from 'react';
+import { VexFlow } from 'vexflow';
 import { renderSong } from '../../utils/vexflowUtils';
 import { useSong } from '../../context/SongContext';
 import { createNote, vexPitchesToTabs, TUNINGS, OPEN_STRINGS, measureBeats, DURATION_BEATS } from '../../utils/noteUtils';
@@ -8,6 +9,9 @@ const DIATONIC_TREBLE = [
 ];
 // Visual-only calibration for ghost marker: 1 staff line step (downward).
 const PREVIEW_Y_OFFSET = 10;
+const fontsReady = VexFlow.loadFonts('Bravura', 'Academico').then(() => {
+  VexFlow.setFonts('Bravura', 'Academico');
+});
 
 function clientToSvgCoords(svgEl, clientX, clientY) {
   const ctm = svgEl.getScreenCTM();
@@ -28,13 +32,22 @@ export default function ScoreView({ onExportRef, selectedDuration }) {
 
   // Re-render whenever song or selection changes
   useEffect(() => {
-    if (!containerRef.current) return;
-    try {
-      const result = renderSong(containerRef.current, state, state.selectedNoteId);
-      clickMapRef.current = result;
-    } catch (e) {
-      console.error('VexFlow render error', e);
-    }
+    let isCurrent = true;
+    if (!containerRef.current) return undefined;
+
+    fontsReady
+      .then(() => {
+        if (!isCurrent || !containerRef.current) return;
+        try {
+          const result = renderSong(containerRef.current, state, state.selectedNoteId);
+          clickMapRef.current = result;
+        } catch (e) {
+          console.error('VexFlow render error', e);
+        }
+      })
+      .catch((e) => console.error('VexFlow font loading error', e));
+
+    return () => { isCurrent = false; };
   }, [state]);
 
   // Expose container ref for image export

@@ -10,6 +10,21 @@
  *   A|--0--0--0--|--...--|
  */import { TUNINGS } from './noteUtils';
 
+const BRAVURA_FONT_URL = 'https://cdn.jsdelivr.net/npm/@vexflow-fonts/bravura/bravura.woff2';
+const ACADEMICO_FONT_URL = 'https://cdn.jsdelivr.net/npm/@vexflow-fonts/academico/academico.woff2';
+
+async function fontAsDataUrl(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`Unable to load font: ${response.status}`);
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+  }
+  return `data:font/woff2;base64,${btoa(binary)}`;
+}
+
 export function exportTXT(song) {
   const sl = TUNINGS[song.tuning]?.stringLabels ?? { 1: 'A', 2: 'E', 3: 'C', 4: 'G' };
   const lines = {
@@ -45,7 +60,29 @@ export function exportTXT(song) {
   });
 
   const header = `${song.title}\nTempo: ${song.bpm} BPM  Comp\u00e1s: ${song.timeSignature[0]}/${song.timeSignature[1]}\n${'─'.repeat(40)}\n`;
-  const tabLines = [1, 2, 3, 4].map((str) => lines[str].join('')).join('\n');
+  const maxLineLength = 80;
+  const measureGroups = [];
+  let currentGroup = [];
+  let currentLength = 1;
+
+  // Keep all four strings aligned by wrapping only between measures.
+  for (let measureIdx = 1; measureIdx < lines[1].length; measureIdx += 1) {
+    const measureLength = Math.max(...[1, 2, 3, 4].map((str) => lines[str][measureIdx].length));
+    if (currentGroup.length > 0 && currentLength + measureLength > maxLineLength) {
+      measureGroups.push(currentGroup);
+      currentGroup = [];
+      currentLength = 1;
+    }
+    currentGroup.push(measureIdx);
+    currentLength += measureLength;
+  }
+  if (currentGroup.length > 0) measureGroups.push(currentGroup);
+
+  const tabLines = measureGroups.flatMap((group, groupIdx) => [
+    ...[1, 2, 3, 4].map((str) => `${lines[str][0]}${group.map((idx) => lines[str][idx]).join('')}`),
+    ...(groupIdx < measureGroups.length - 1 ? [''] : []),
+  ]
+  ).join('\n');
   return header + tabLines + '\n';
 }
 
@@ -54,7 +91,7 @@ export function exportTXT(song) {
  * @param {HTMLElement} container - the div containing the VexFlow SVG
  * @param {string} filename
  */
-export function exportImage(container, filename = 'tablatura.png', messages = {}) {
+export async function exportImage(container, filename = 'tablatura.png', messages = {}) {
   const svg = container.querySelector('svg');
   if (!svg) {
     alert(messages.noContent || 'No hay nada que exportar todavía.');
@@ -66,7 +103,13 @@ export function exportImage(container, filename = 'tablatura.png', messages = {}
   const svgHeight = parseInt(svg.getAttribute('height') || svg.viewBox?.baseVal?.height || 400);
 
   // Serialize SVG to string
-  const svgData = new XMLSerializer().serializeToString(svg);
+  const [bravuraFont, academicoFont] = await Promise.all([
+    fontAsDataUrl(BRAVURA_FONT_URL),
+    fontAsDataUrl(ACADEMICO_FONT_URL),
+  ]);
+  const serializedSvg = new XMLSerializer().serializeToString(svg);
+  const fontStyle = `<style>@font-face{font-family:Bravura;src:url(${bravuraFont}) format('woff2');font-display:block;}@font-face{font-family:Academico;src:url(${academicoFont}) format('woff2');font-display:block;}</style>`;
+  const svgData = serializedSvg.replace('>', `>${fontStyle}`);
   const svgBlob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
   const url = URL.createObjectURL(svgBlob);
 
