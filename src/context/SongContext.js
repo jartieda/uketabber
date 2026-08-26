@@ -65,11 +65,18 @@ function songReducer(state, action) {
     case 'UPDATE_NOTE_TAB': {
       // User edited tab positions → recalculate pitches
       const { noteId, tabPositions } = action.payload;
-      const pitches = tabsToVexPitches(tabPositions, getOpenStrings(state));
       const measures = state.measures.map((m) => ({
         ...m,
         notes: m.notes.map((n) =>
-          n.id === noteId ? { ...n, tabPositions, pitches } : n
+          n.id === noteId
+            ? {
+                ...n,
+                tabPositions,
+                pitches: tabPositions.length > 0
+                  ? tabsToVexPitches(tabPositions, getOpenStrings(state))
+                  : n.pitches,
+              }
+            : n
         ),
       }));
       return { ...state, measures };

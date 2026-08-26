@@ -101,6 +101,27 @@ export default function Editor({ onBack }) {
     downloadText(text, `${song.title || 'tablatura'}.txt`);
   }
 
+  async function handleCopyTXT() {
+    const { selectedNoteId, selectedMeasureIdx, ...song } = state;
+    const text = exportTXT(song);
+    try {
+      await navigator.clipboard.writeText(text);
+      alert('Tablatura copiada al portapapeles');
+    } catch {
+      // Fallback for environments without Clipboard API permissions
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.focus();
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+      alert('Tablatura copiada al portapapeles');
+    }
+  }
+
   function handleExportImage() {
     exportImage(exportContainerRef.current, `${state.title || 'tablatura'}.png`);
   }
@@ -114,12 +135,13 @@ export default function Editor({ onBack }) {
         onSave={handleSave}
         onExportTXT={handleExportTXT}
         onExportImage={handleExportImage}
+        onCopyTXT={handleCopyTXT}
         selectedDuration={selectedDuration}
         onDurationChange={setSelectedDuration}
       />
       <div className="editor-body">
         <div className="score-section">
-          <ScoreView onExportRef={handleExportRef} />
+          <ScoreView onExportRef={handleExportRef} selectedDuration={selectedDuration} />
         </div>
         <div className="tab-section">
           <h3 className="section-title">Tablatura</h3>

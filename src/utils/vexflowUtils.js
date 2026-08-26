@@ -77,6 +77,7 @@ export function renderSong(container, song, selectedNoteId) {
 
   const staffClickMap = []; // { measureIdx, noteIdx, noteId, x, y, w, h }
   const tabClickMap = [];
+  const staffMeasureMap = []; // { measureIdx, x, y, w, h }
 
   song.measures.forEach((measure, mIdx) => {
     const row = Math.floor(mIdx / MEASURES_PER_ROW);
@@ -93,6 +94,19 @@ export function renderSong(container, song, selectedNoteId) {
       }
     }
     stave.setContext(context).draw();
+    const topLineY = stave.getYForLine(0);
+    const bottomLineY = stave.getYForLine(4);
+    const halfStepY = (bottomLineY - topLineY) / 8;
+    staffMeasureMap.push({
+      measureIdx: mIdx,
+      x: xOffset,
+      y: topLineY,
+      w: STAVE_WIDTH - 5,
+      h: bottomLineY - topLineY,
+      topLineY,
+      bottomLineY,
+      halfStepY,
+    });
 
     // --- Tab Stave ---
     const tabStave = new TabStave(xOffset, TAB_Y + yOffset, STAVE_WIDTH - 5);
@@ -157,5 +171,5 @@ export function renderSong(container, song, selectedNoteId) {
     }
   });
 
-  return { staffClickMap, tabClickMap };
+  return { staffClickMap, tabClickMap, staffMeasureMap };
 }

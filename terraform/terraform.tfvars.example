@@ -1,0 +1,8 @@
+project_id    = "TU_PROJECT_ID"
+region        = "us-central1"
+service_name  = "uketabber"
+repository_id = "uketabber-repo"
+image_tag     = "latest"
+
+# Deja vacio si todavia no tienes dominio propio
+custom_domain = ""

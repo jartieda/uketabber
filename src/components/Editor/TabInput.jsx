@@ -27,16 +27,32 @@ export default function TabInput() {
   }
 
   function commitEdit(noteId, str, value) {
-    const fret = parseInt(value, 10);
-    if (isNaN(fret) || fret < 0 || fret > 12) {
+    const cleanValue = String(value ?? '').trim();
+
+    // Find existing tabPositions and update the given string
+    const measure = state.measures.find((m) => m.notes.some((n) => n.id === noteId));
+    if (!measure) {
       setEditCell(null);
       return;
     }
-    // Find existing tabPositions and update the given string
-    const measure = state.measures.find((m) => m.notes.some((n) => n.id === noteId));
-    if (!measure) return;
     const note = measure.notes.find((n) => n.id === noteId);
-    if (!note) return;
+    if (!note) {
+      setEditCell(null);
+      return;
+    }
+
+    if (cleanValue === '' || cleanValue === '-') {
+      const newPositions = note.tabPositions.filter((p) => p.str !== str);
+      dispatch({ type: 'UPDATE_NOTE_TAB', payload: { noteId, tabPositions: newPositions } });
+      setEditCell(null);
+      return;
+    }
+
+    const fret = parseInt(cleanValue, 10);
+    if (isNaN(fret) || fret < 0 || fret > 24) {
+      setEditCell(null);
+      return;
+    }
 
     const otherPositions = note.tabPositions.filter((p) => p.str !== str);
     const newPositions = [...otherPositions, { str, fret }].sort((a, b) => b.str - a.str);
@@ -44,10 +60,38 @@ export default function TabInput() {
     setEditCell(null);
   }
 
+  function jumpToNeighborCell(noteId, str, step) {
+    const timeline = state.measures.flatMap((measure, measureIdx) =>
+      measure.notes.map((note) => ({ noteId: note.id, measureIdx, note }))
+    );
+    const idx = timeline.findIndex((entry) => entry.noteId === noteId);
+    if (idx === -1) return;
+
+    const next = timeline[idx + step];
+    if (!next) return;
+
+    dispatch({ type: 'SELECT_NOTE', payload: { noteId: next.noteId, measureIdx: next.measureIdx } });
+    setEditCell({ noteId: next.noteId, str });
+    const currentFret = next.note.tabPositions.find((p) => p.str === str)?.fret;
+    setInputVal(currentFret !== undefined ? String(currentFret) : '');
+  }
+
   function handleKeyDown(e, noteId, str) {
-    if (e.key === 'Enter' || e.key === 'Tab') {
+    if (e.key === 'Enter') {
       e.preventDefault();
       commitEdit(noteId, str, inputVal);
+    } else if (e.key === 'Tab') {
+      e.preventDefault();
+      commitEdit(noteId, str, inputVal);
+      jumpToNeighborCell(noteId, str, e.shiftKey ? -1 : 1);
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      commitEdit(noteId, str, inputVal);
+      jumpToNeighborCell(noteId, str, 1);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      commitEdit(noteId, str, inputVal);
+      jumpToNeighborCell(noteId, str, -1);
     } else if (e.key === 'Escape') {
       setEditCell(null);
     }
@@ -89,7 +133,7 @@ export default function TabInput() {
                             className="tab-cell-input"
                             type="number"
                             min="0"
-                            max="12"
+                            max="24"
                             value={inputVal}
                             onChange={(e) => setInputVal(e.target.value)}
                             onBlur={() => commitEdit(note.id, str, inputVal)}

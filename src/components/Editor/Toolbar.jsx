@@ -5,8 +5,10 @@ import { useAudioPlayer } from '../../hooks/useAudioPlayer';
 
 const NOTE_NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 const OCTAVES = [3, 4, 5];
+const TIME_NUMBERS = [2, 3, 4, 6];
+const TIME_DENOMINATORS = [4, 8];
 
-export default function Toolbar({ onSave, onExportTXT, onExportImage, selectedDuration, onDurationChange }) {
+export default function Toolbar({ onSave, onExportTXT, onExportImage, onCopyTXT, selectedDuration, onDurationChange }) {
   const { state, dispatch } = useSong();
   const { playSong, stop } = useAudioPlayer();
   const [isPlaying, setIsPlaying] = useState(false);
@@ -83,6 +85,32 @@ export default function Toolbar({ onSave, onExportTXT, onExportImage, selectedDu
         />
       </div>
 
+      {/* Time signature */}
+      <div className="toolbar-section">
+        <label className="toolbar-label">Compás</label>
+        <select
+          value={state.timeSignature[0]}
+          onChange={(e) => dispatch({
+            type: 'UPDATE_TIME_SIGNATURE',
+            payload: [Number(e.target.value), state.timeSignature[1]],
+          })}
+          className="note-select"
+        >
+          {TIME_NUMBERS.map((n) => <option key={n} value={n}>{n}</option>)}
+        </select>
+        <span>/</span>
+        <select
+          value={state.timeSignature[1]}
+          onChange={(e) => dispatch({
+            type: 'UPDATE_TIME_SIGNATURE',
+            payload: [state.timeSignature[0], Number(e.target.value)],
+          })}
+          className="note-select"
+        >
+          {TIME_DENOMINATORS.map((n) => <option key={n} value={n}>{n}</option>)}
+        </select>
+      </div>
+
       {/* Durations */}
       <div className="toolbar-section">
         <label className="toolbar-label">Duración</label>
@@ -148,6 +176,9 @@ export default function Toolbar({ onSave, onExportTXT, onExportImage, selectedDu
         </button>
         <button className="btn btn-secondary" onClick={onExportTXT}>
           📄 TXT
+        </button>
+        <button className="btn btn-secondary" onClick={onCopyTXT}>
+          📋 Copiar
         </button>
         <button className="btn btn-secondary" onClick={onExportImage}>
           🖼 Imagen

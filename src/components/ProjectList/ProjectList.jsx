@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { listProjects, deleteProject, loadProject } from '../../hooks/useLocalStorage';
+import { listProjects, deleteProject, duplicateProject, loadProject, renameProject } from '../../hooks/useLocalStorage';
 import { useSong } from '../../context/SongContext';
 
 export default function ProjectList({ onOpen, onNew }) {
   const { dispatch } = useSong();
   const [projects, setProjects] = useState([]);
+  const [renameId, setRenameId] = useState(null);
+  const [renameValue, setRenameValue] = useState('');
 
   function refresh() {
     setProjects(listProjects());
@@ -28,6 +30,32 @@ export default function ProjectList({ onOpen, onNew }) {
       deleteProject(id);
       refresh();
     }
+  }
+
+  function handleDuplicate(e, id) {
+    e.stopPropagation();
+    duplicateProject(id);
+    refresh();
+  }
+
+  function handleStartRename(e, project) {
+    e.stopPropagation();
+    setRenameId(project.id);
+    setRenameValue(project.title || 'Sin título');
+  }
+
+  function handleCancelRename(e) {
+    e.stopPropagation();
+    setRenameId(null);
+    setRenameValue('');
+  }
+
+  function handleRenameSubmit(e, id) {
+    e.stopPropagation();
+    renameProject(id, renameValue);
+    setRenameId(null);
+    setRenameValue('');
+    refresh();
   }
 
   function handleNew() {
@@ -56,14 +84,49 @@ export default function ProjectList({ onOpen, onNew }) {
             {projects.map((p) => (
               <div key={p.id} className="project-card" onClick={() => handleOpen(p.id)}>
                 <div className="project-card-title">{p.title || 'Sin título'}</div>
-                <div className="project-card-meta">{p.bpm} BPM · {new Date(p.updatedAt).toLocaleDateString('es-ES')}</div>
-                <button
-                  className="project-card-delete"
-                  onClick={(e) => handleDelete(e, p.id)}
-                  title="Eliminar"
-                >
-                  🗑
-                </button>
+                <div className="project-card-meta">
+                  {p.bpm} BPM · {p.measuresCount} compases · {new Date(p.updatedAt).toLocaleDateString('es-ES')}
+                </div>
+                {renameId === p.id ? (
+                  <div className="project-rename-row" onClick={(e) => e.stopPropagation()}>
+                    <input
+                      className="project-rename-input"
+                      value={renameValue}
+                      onChange={(e) => setRenameValue(e.target.value)}
+                      autoFocus
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') handleRenameSubmit(e, p.id);
+                        if (e.key === 'Escape') handleCancelRename(e);
+                      }}
+                    />
+                    <button type="button" className="project-card-action" onClick={(e) => handleRenameSubmit(e, p.id)}>Guardar</button>
+                    <button type="button" className="project-card-delete" onClick={handleCancelRename}>Cancelar</button>
+                  </div>
+                ) : (
+                  <div className="project-card-actions">
+                    <button
+                      className="project-card-action"
+                      onClick={(e) => handleStartRename(e, p)}
+                      title="Renombrar"
+                    >
+                      Renombrar
+                    </button>
+                    <button
+                      className="project-card-action"
+                      onClick={(e) => handleDuplicate(e, p.id)}
+                      title="Duplicar"
+                    >
+                      Duplicar
+                    </button>
+                    <button
+                      className="project-card-delete"
+                      onClick={(e) => handleDelete(e, p.id)}
+                      title="Eliminar"
+                    >
+                      Eliminar
+                    </button>
+                  </div>
+                )}
               </div>
             ))}
           </div>

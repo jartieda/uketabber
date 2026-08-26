@@ -1,70 +1,85 @@
-# Getting Started with Create React App
+# UkeTabber
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+Aplicacion para escribir canciones en pentagrama y verlas en tablatura de ukelele sincronizada en tiempo real.
 
-## Available Scripts
+## Que puedes hacer
 
-In the project directory, you can run:
+- Crear canciones y guardarlas automaticamente en localStorage.
+- Abrir, renombrar, duplicar y eliminar proyectos.
+- Editar notas desde el pentagrama (seleccion y atajos de teclado) y desde la tablatura.
+- Cambiar afinacion, BPM, compas y duracion de notas.
+- Reproducir la cancion con audio sintetizado.
+- Exportar a TXT, exportar imagen y copiar tablatura al portapapeles.
 
-### `npm start`
+## Scripts
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+- npm run dev
+- npm run start
+- npm run build
+- npm run test
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+## Flujo recomendado
 
-### `npm test`
+1. Crea una cancion desde la pantalla de proyectos.
+2. Define titulo, afinacion, BPM y compas en la barra superior.
+3. Anade notas con el selector o usando el teclado (A-G).
+4. Tambien puedes crear notas haciendo clic en el pentagrama.
+5. Ajusta trastes directamente en la tablatura.
+6. Usa Guardar / Copiar / Exportar para compartir.
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+## Atajos de teclado
 
-### `npm run build`
+- A-G: anade una nota con la duracion seleccionada.
+- Flecha arriba/abajo: sube o baja semitonos de la nota seleccionada.
+- Shift + flecha arriba/abajo: sube o baja una octava.
+- Delete / Backspace: elimina nota seleccionada.
+- En celdas de tablatura:
+	- Enter: confirmar edicion
+	- Tab / Shift+Tab: confirmar y mover a la siguiente/anterior nota
+	- Flecha izquierda/derecha: confirmar y navegar entre notas
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+## Edicion de tablatura
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+- Rango de trastes: 0-24.
+- Puedes borrar una cuerda dejando la celda vacia.
+- Los cambios en tablatura recalculan el pitch del pentagrama cuando hay posiciones validas.
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+## Notas tecnicas
 
-### `npm run eject`
+- Stack: React + VexFlow + Tone.js.
+- Persistencia local: localStorage (clave uketabber_projects).
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+## Despliegue en Cloud Run
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+Infra como codigo en [terraform/](terraform/). Pasos:
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+```bash
+# 1. Autenticacion y proyecto
+gcloud auth login
+gcloud config set project TU_PROJECT_ID
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+# 2. Crear infraestructura base (Artifact Registry, Cloud Run, IAM)
+cd terraform
+cp terraform.tfvars.example terraform.tfvars   # edita project_id y opcionalmente custom_domain
+terraform init
+terraform apply
 
-## Learn More
+# 3. Build y push de la imagen (repite en cada release)
+cd ..
+REGION=us-central1
+PROJECT_ID=TU_PROJECT_ID
+REPO=uketabber-repo
+gcloud auth configure-docker ${REGION}-docker.pkg.dev
+docker build -t ${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPO}/uketabber:latest .
+docker push ${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPO}/uketabber:latest
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+# 4. Forzar a Cloud Run a usar la nueva imagen
+cd terraform
+terraform apply
+```
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+Si defines `custom_domain` en `terraform.tfvars`, Terraform crea el domain mapping; despues:
 
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+1. Ejecuta `terraform output domain_mapping_status` para ver los registros DNS a crear.
+2. Anade esos registros (CNAME o A/AAAA) en tu proveedor de DNS.
+3. Google emite y renueva el certificado SSL automaticamente una vez verificado el dominio.
