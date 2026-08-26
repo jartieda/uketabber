@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { listProjects, deleteProject, duplicateProject, loadProject, renameProject } from '../../hooks/useLocalStorage';
 import { useSong } from '../../context/SongContext';
+import { trackEvent } from '../../utils/analytics';
 
 export default function ProjectList({ onOpen, onNew }) {
   const { dispatch } = useSong();
@@ -20,6 +21,7 @@ export default function ProjectList({ onOpen, onNew }) {
     const song = loadProject(id);
     if (song) {
       dispatch({ type: 'LOAD_SONG', payload: song });
+      trackEvent('open_song');
       onOpen();
     }
   }
@@ -28,6 +30,7 @@ export default function ProjectList({ onOpen, onNew }) {
     e.stopPropagation();
     if (window.confirm('¿Eliminar este proyecto?')) {
       deleteProject(id);
+      trackEvent('delete_song');
       refresh();
     }
   }
@@ -35,6 +38,7 @@ export default function ProjectList({ onOpen, onNew }) {
   function handleDuplicate(e, id) {
     e.stopPropagation();
     duplicateProject(id);
+    trackEvent('duplicate_song');
     refresh();
   }
 
@@ -53,6 +57,7 @@ export default function ProjectList({ onOpen, onNew }) {
   function handleRenameSubmit(e, id) {
     e.stopPropagation();
     renameProject(id, renameValue);
+    trackEvent('rename_song');
     setRenameId(null);
     setRenameValue('');
     refresh();
@@ -60,6 +65,7 @@ export default function ProjectList({ onOpen, onNew }) {
 
   function handleNew() {
     dispatch({ type: 'NEW_SONG' });
+    trackEvent('new_song');
     onNew();
   }
 

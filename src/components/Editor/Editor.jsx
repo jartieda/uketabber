@@ -6,6 +6,7 @@ import { useSong } from '../../context/SongContext';
 import { saveProject } from '../../hooks/useLocalStorage';
 import { exportTXT, exportImage, downloadText } from '../../utils/exportUtils';
 import { createNote, vexPitchesToTabs, TUNINGS, OPEN_STRINGS, vexPitchToSemitone, semitoneToVexPitch } from '../../utils/noteUtils';
+import { trackEvent } from '../../utils/analytics';
 
 const KEY_TO_NOTE = { a: 'A', b: 'B', c: 'C', d: 'D', e: 'E', f: 'F', g: 'G' };
 
@@ -92,6 +93,7 @@ export default function Editor({ onBack }) {
   function handleSave() {
     const { selectedNoteId, selectedMeasureIdx, ...song } = state;
     saveProject(song);
+    trackEvent('save_song');
     alert('Proyecto guardado');
   }
 
@@ -99,11 +101,13 @@ export default function Editor({ onBack }) {
     const { selectedNoteId, selectedMeasureIdx, ...song } = state;
     const text = exportTXT(song);
     downloadText(text, `${song.title || 'tablatura'}.txt`);
+    trackEvent('export_txt');
   }
 
   async function handleCopyTXT() {
     const { selectedNoteId, selectedMeasureIdx, ...song } = state;
     const text = exportTXT(song);
+    trackEvent('copy_txt');
     try {
       await navigator.clipboard.writeText(text);
       alert('Tablatura copiada al portapapeles');
@@ -124,6 +128,7 @@ export default function Editor({ onBack }) {
 
   function handleExportImage() {
     exportImage(exportContainerRef.current, `${state.title || 'tablatura'}.png`);
+    trackEvent('export_image');
   }
 
   return (

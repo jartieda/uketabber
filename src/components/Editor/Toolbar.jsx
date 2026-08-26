@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useSong } from '../../context/SongContext';
 import { DURATIONS, createNote, vexPitchesToTabs, TUNINGS, OPEN_STRINGS } from '../../utils/noteUtils';
 import { useAudioPlayer } from '../../hooks/useAudioPlayer';
+import { trackEvent } from '../../utils/analytics';
 
 const NOTE_NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 const OCTAVES = [3, 4, 5];
@@ -37,6 +38,7 @@ export default function Toolbar({ onSave, onExportTXT, onExportImage, onCopyTXT,
       setIsPlaying(false);
     } else {
       setIsPlaying(true);
+      trackEvent('play_song');
       try {
         await playSong(state);
       } catch (e) {

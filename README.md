@@ -70,7 +70,8 @@ REGION=us-central1
 PROJECT_ID=TU_PROJECT_ID
 REPO=uketabber-repo
 gcloud auth configure-docker ${REGION}-docker.pkg.dev
-docker build -t ${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPO}/uketabber:latest .
+docker build -t ${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPO}/uketabber:latest \
+  --build-arg REACT_APP_GA_MEASUREMENT_ID=G-XXXXXXXXXX .
 docker push ${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPO}/uketabber:latest
 
 # 4. Forzar a Cloud Run a usar la nueva imagen
@@ -83,3 +84,15 @@ Si defines `custom_domain` en `terraform.tfvars`, Terraform crea el domain mappi
 1. Ejecuta `terraform output domain_mapping_status` para ver los registros DNS a crear.
 2. Anade esos registros (CNAME o A/AAAA) en tu proveedor de DNS.
 3. Google emite y renueva el certificado SSL automaticamente una vez verificado el dominio.
+
+## Analitica de uso (Google Analytics 4)
+
+La app envia pageviews y eventos clave (nueva cancion, abrir, duplicar, renombrar,
+eliminar, guardar, reproducir, exportar TXT/imagen, copiar) a GA4 usando
+[src/utils/analytics.js](src/utils/analytics.js). Si no configuras un ID de medicion,
+la analitica queda desactivada sin afectar la app (no-op).
+
+1. Crea una propiedad GA4 en https://analytics.google.com y copia el Measurement ID (formato `G-XXXXXXXXXX`).
+2. Pasa ese ID al build de Docker con `--build-arg REACT_APP_GA_MEASUREMENT_ID=G-XXXXXXXXXX` (ver paso 3 arriba).
+3. Vuelve a desplegar (`docker push` + `terraform apply`) para que la nueva imagen incluya el ID.
+4. En local (`npm run dev`), crea un `.env.local` con `REACT_APP_GA_MEASUREMENT_ID=G-XXXXXXXXXX` si quieres probar el tracking en desarrollo.

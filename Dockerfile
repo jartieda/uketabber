@@ -1,5 +1,7 @@
 FROM node:20-alpine AS build
 WORKDIR /app
+ARG REACT_APP_GA_MEASUREMENT_ID=
+ENV REACT_APP_GA_MEASUREMENT_ID=$REACT_APP_GA_MEASUREMENT_ID
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
