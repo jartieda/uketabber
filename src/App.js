@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { SongProvider } from './context/SongContext';
+import { LanguageProvider } from './context/LanguageContext';
 import ProjectList from './components/ProjectList/ProjectList';
 import Editor from './components/Editor/Editor';
 import { initAnalytics, trackPageview } from './utils/analytics';
 import './App.css';
 
-export default function App() {
+function AppContent() {
   const [view, setView] = useState('list'); // 'list' | 'editor'
-
   useEffect(() => {
     initAnalytics();
   }, []);
@@ -17,17 +17,22 @@ export default function App() {
   }, [view]);
 
   return (
-    <SongProvider>
-      <div className="app">
-        {view === 'list' ? (
-          <ProjectList
-            onOpen={() => setView('editor')}
-            onNew={() => setView('editor')}
-          />
-        ) : (
-          <Editor onBack={() => setView('list')} />
-        )}
-      </div>
-    </SongProvider>
+    <div className="app">
+      {view === 'list' ? (
+        <ProjectList onOpen={() => setView('editor')} onNew={() => setView('editor')} />
+      ) : (
+        <Editor onBack={() => setView('list')} />
+      )}
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <LanguageProvider>
+      <SongProvider>
+        <AppContent />
+      </SongProvider>
+    </LanguageProvider>
   );
 }

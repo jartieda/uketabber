@@ -7,11 +7,14 @@ import { saveProject } from '../../hooks/useLocalStorage';
 import { exportTXT, exportImage, downloadText } from '../../utils/exportUtils';
 import { createNote, vexPitchesToTabs, TUNINGS, OPEN_STRINGS, vexPitchToSemitone, semitoneToVexPitch } from '../../utils/noteUtils';
 import { trackEvent } from '../../utils/analytics';
+import { useLanguage } from '../../context/LanguageContext';
+import LanguageSwitcher from '../LanguageSwitcher';
 
 const KEY_TO_NOTE = { a: 'A', b: 'B', c: 'C', d: 'D', e: 'E', f: 'F', g: 'G' };
 
 export default function Editor({ onBack }) {
   const { state, dispatch } = useSong();
+  const { translate } = useLanguage();
   const exportContainerRef = useRef(null);
   const [selectedDuration, setSelectedDuration] = useState('q');
 
@@ -94,7 +97,7 @@ export default function Editor({ onBack }) {
     const { selectedNoteId, selectedMeasureIdx, ...song } = state;
     saveProject(song);
     trackEvent('save_song');
-    alert('Proyecto guardado');
+    alert(translate('saved'));
   }
 
   function handleExportTXT() {
@@ -110,7 +113,7 @@ export default function Editor({ onBack }) {
     trackEvent('copy_txt');
     try {
       await navigator.clipboard.writeText(text);
-      alert('Tablatura copiada al portapapeles');
+      alert(translate('copied'));
     } catch {
       // Fallback for environments without Clipboard API permissions
       const textarea = document.createElement('textarea');
@@ -122,19 +125,23 @@ export default function Editor({ onBack }) {
       textarea.select();
       document.execCommand('copy');
       document.body.removeChild(textarea);
-      alert('Tablatura copiada al portapapeles');
+      alert(translate('copied'));
     }
   }
 
   function handleExportImage() {
-    exportImage(exportContainerRef.current, `${state.title || 'tablatura'}.png`);
+    exportImage(exportContainerRef.current, `${state.title || 'tablatura'}.png`, {
+      noContent: translate('noContentToExport'),
+      error: translate('imageExportError'),
+    });
     trackEvent('export_image');
   }
 
   return (
     <div className="editor">
       <div className="editor-header">
-        <button className="btn btn-back" onClick={onBack}>← Proyectos</button>
+        <button className="btn btn-back" onClick={onBack}>← {translate('backToProjects')}</button>
+        <LanguageSwitcher />
       </div>
       <Toolbar
         onSave={handleSave}
@@ -149,7 +156,7 @@ export default function Editor({ onBack }) {
           <ScoreView onExportRef={handleExportRef} selectedDuration={selectedDuration} />
         </div>
         <div className="tab-section">
-          <h3 className="section-title">Tablatura</h3>
+          <h3 className="section-title">{translate('tab')}</h3>
           <TabInput />
         </div>
       </div>

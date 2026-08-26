@@ -54,10 +54,10 @@ export function exportTXT(song) {
  * @param {HTMLElement} container - the div containing the VexFlow SVG
  * @param {string} filename
  */
-export function exportImage(container, filename = 'tablatura.png') {
+export function exportImage(container, filename = 'tablatura.png', messages = {}) {
   const svg = container.querySelector('svg');
   if (!svg) {
-    alert('No hay nada que exportar todavía.');
+    alert(messages.noContent || 'No hay nada que exportar todavía.');
     return;
   }
 
@@ -93,7 +93,7 @@ export function exportImage(container, filename = 'tablatura.png') {
   };
   img.onerror = () => {
     URL.revokeObjectURL(url);
-    alert('Error al exportar la imagen.');
+    alert(messages.error || 'Error al exportar la imagen.');
   };
   img.src = url;
 }

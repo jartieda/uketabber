@@ -2,9 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { listProjects, deleteProject, duplicateProject, loadProject, renameProject } from '../../hooks/useLocalStorage';
 import { useSong } from '../../context/SongContext';
 import { trackEvent } from '../../utils/analytics';
+import { useLanguage } from '../../context/LanguageContext';
+import LanguageSwitcher from '../LanguageSwitcher';
 
 export default function ProjectList({ onOpen, onNew }) {
   const { dispatch } = useSong();
+  const { language, translate } = useLanguage();
   const [projects, setProjects] = useState([]);
   const [renameId, setRenameId] = useState(null);
   const [renameValue, setRenameValue] = useState('');
@@ -28,7 +31,7 @@ export default function ProjectList({ onOpen, onNew }) {
 
   function handleDelete(e, id) {
     e.stopPropagation();
-    if (window.confirm('¿Eliminar este proyecto?')) {
+    if (window.confirm(translate('deleteConfirm'))) {
       deleteProject(id);
       trackEvent('delete_song');
       refresh();
@@ -45,7 +48,7 @@ export default function ProjectList({ onOpen, onNew }) {
   function handleStartRename(e, project) {
     e.stopPropagation();
     setRenameId(project.id);
-    setRenameValue(project.title || 'Sin título');
+    setRenameValue(project.title || translate('untitled'));
   }
 
   function handleCancelRename(e) {
@@ -72,26 +75,27 @@ export default function ProjectList({ onOpen, onNew }) {
   return (
     <div className="project-list">
       <div className="project-list-header">
+        <LanguageSwitcher />
         <h1 className="app-title">🎵 UkeTAbber</h1>
-        <p className="app-subtitle">Editor de tablaturas para ukelele</p>
+        <p className="app-subtitle">{translate('appSubtitle')}</p>
         <button className="btn btn-primary btn-large" onClick={handleNew}>
-          + Nueva canción
+          + {translate('newSong')}
         </button>
       </div>
 
       <div className="project-list-body">
         {projects.length === 0 ? (
           <div className="empty-state">
-            <p>No hay proyectos guardados todavía.</p>
-            <p>¡Crea tu primera canción!</p>
+            <p>{translate('noProjects')}</p>
+            <p>{translate('createFirstSong')}</p>
           </div>
         ) : (
           <div className="project-cards">
             {projects.map((p) => (
               <div key={p.id} className="project-card" onClick={() => handleOpen(p.id)}>
-                <div className="project-card-title">{p.title || 'Sin título'}</div>
+                <div className="project-card-title">{p.title || translate('untitled')}</div>
                 <div className="project-card-meta">
-                  {p.bpm} BPM · {p.measuresCount} compases · {new Date(p.updatedAt).toLocaleDateString('es-ES')}
+                  {p.bpm} BPM · {p.measuresCount} {translate('measure').toLowerCase()} · {new Date(p.updatedAt).toLocaleDateString(language === 'es' ? 'es-ES' : 'en-US')}
                 </div>
                 {renameId === p.id ? (
                   <div className="project-rename-row" onClick={(e) => e.stopPropagation()}>
@@ -105,31 +109,31 @@ export default function ProjectList({ onOpen, onNew }) {
                         if (e.key === 'Escape') handleCancelRename(e);
                       }}
                     />
-                    <button type="button" className="project-card-action" onClick={(e) => handleRenameSubmit(e, p.id)}>Guardar</button>
-                    <button type="button" className="project-card-delete" onClick={handleCancelRename}>Cancelar</button>
+                    <button type="button" className="project-card-action" onClick={(e) => handleRenameSubmit(e, p.id)}>{translate('save')}</button>
+                    <button type="button" className="project-card-delete" onClick={handleCancelRename}>{translate('cancel')}</button>
                   </div>
                 ) : (
                   <div className="project-card-actions">
                     <button
                       className="project-card-action"
                       onClick={(e) => handleStartRename(e, p)}
-                      title="Renombrar"
+                      title={translate('rename')}
                     >
-                      Renombrar
+                      {translate('rename')}
                     </button>
                     <button
                       className="project-card-action"
                       onClick={(e) => handleDuplicate(e, p.id)}
-                      title="Duplicar"
+                      title={translate('duplicate')}
                     >
-                      Duplicar
+                      {translate('duplicate')}
                     </button>
                     <button
                       className="project-card-delete"
                       onClick={(e) => handleDelete(e, p.id)}
-                      title="Eliminar"
+                      title={translate('delete')}
                     >
-                      Eliminar
+                      {translate('delete')}
                     </button>
                   </div>
                 )}

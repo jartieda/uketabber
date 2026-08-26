@@ -3,6 +3,7 @@ import { useSong } from '../../context/SongContext';
 import { DURATIONS, createNote, vexPitchesToTabs, TUNINGS, OPEN_STRINGS } from '../../utils/noteUtils';
 import { useAudioPlayer } from '../../hooks/useAudioPlayer';
 import { trackEvent } from '../../utils/analytics';
+import { useLanguage } from '../../context/LanguageContext';
 
 const NOTE_NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 const OCTAVES = [3, 4, 5];
@@ -11,6 +12,7 @@ const TIME_DENOMINATORS = [4, 8];
 
 export default function Toolbar({ onSave, onExportTXT, onExportImage, onCopyTXT, selectedDuration, onDurationChange }) {
   const { state, dispatch } = useSong();
+    const { translate, translations } = useLanguage();
   const { playSong, stop } = useAudioPlayer();
   const [isPlaying, setIsPlaying] = useState(false);
   const [addNote, setAddNote] = useState('');
@@ -54,22 +56,22 @@ export default function Toolbar({ onSave, onExportTXT, onExportImage, onCopyTXT,
       <div className="toolbar-section">
         <input
           className="song-title-input"
-          value={state.title}
+          value={state.title === 'Sin título' ? translate('untitled') : state.title}
           onChange={(e) => dispatch({ type: 'UPDATE_TITLE', payload: e.target.value })}
-          placeholder="Título de la canción"
+            placeholder={translate('titlePlaceholder')}
         />
       </div>
 
       {/* Tuning */}
       <div className="toolbar-section">
-        <label className="toolbar-label">Afinación</label>
+        <label className="toolbar-label">{translate('tuning')}</label>
         <select
           value={state.tuning || 'high-g'}
           onChange={(e) => dispatch({ type: 'UPDATE_TUNING', payload: e.target.value })}
           className="note-select"
         >
-          {Object.entries(TUNINGS).map(([key, t]) => (
-            <option key={key} value={key}>{t.label}</option>
+          {Object.entries(TUNINGS).map(([key]) => (
+            <option key={key} value={key}>{translations.tunings[key]}</option>
           ))}
         </select>
       </div>
@@ -89,7 +91,7 @@ export default function Toolbar({ onSave, onExportTXT, onExportImage, onCopyTXT,
 
       {/* Time signature */}
       <div className="toolbar-section">
-        <label className="toolbar-label">Compás</label>
+        <label className="toolbar-label">{translate('timeSignature')}</label>
         <select
           value={state.timeSignature[0]}
           onChange={(e) => dispatch({
@@ -115,14 +117,14 @@ export default function Toolbar({ onSave, onExportTXT, onExportImage, onCopyTXT,
 
       {/* Durations */}
       <div className="toolbar-section">
-        <label className="toolbar-label">Duración</label>
+        <label className="toolbar-label">{translate('duration')}</label>
         <div className="duration-buttons">
           {DURATIONS.map((d) => (
             <button
               key={d.value}
               className={`duration-btn ${selectedDuration === d.value ? 'active' : ''}`}
               onClick={() => handleDurationChange(d.value)}
-              title={d.name}
+              title={translations.durations[DURATIONS.findIndex((duration) => duration.value === d.value)]}
             >
               {d.label}
             </button>
@@ -132,34 +134,34 @@ export default function Toolbar({ onSave, onExportTXT, onExportImage, onCopyTXT,
 
       {/* Add note */}
       <div className="toolbar-section">
-        <label className="toolbar-label">Añadir nota</label>
+        <label className="toolbar-label">{translate('addNote')}</label>
         <div className="add-note-row">
           <select value={addNote} onChange={(e) => setAddNote(e.target.value)} className="note-select">
-            <option value="">Nota</option>
+            <option value="">{translate('note')}</option>
             {NOTE_NAMES.map((n) => <option key={n} value={n}>{n}</option>)}
           </select>
           <select value={addOctave} onChange={(e) => setAddOctave(Number(e.target.value))} className="octave-select">
             {OCTAVES.map((o) => <option key={o} value={o}>{o}</option>)}
           </select>
           <button className="btn btn-primary" onClick={handleAddNote} disabled={!addNote}>
-            + Nota
+            + {translate('addNoteButton')}
           </button>
         </div>
       </div>
 
       {/* Measure controls */}
       <div className="toolbar-section">
-        <label className="toolbar-label">Compás</label>
+        <label className="toolbar-label">{translate('measure')}</label>
         <div className="measure-buttons">
           <button className="btn btn-secondary" onClick={() => dispatch({ type: 'ADD_MEASURE' })}>
-            + Compás
+            + {translate('addMeasure')}
           </button>
           <button
             className="btn btn-danger"
             onClick={() => dispatch({ type: 'DELETE_NOTE', payload: { noteId: state.selectedNoteId } })}
             disabled={!state.selectedNoteId}
           >
-            🗑 Nota
+            🗑 {translate('selectedNote')}
           </button>
         </div>
       </div>
@@ -167,23 +169,23 @@ export default function Toolbar({ onSave, onExportTXT, onExportImage, onCopyTXT,
       {/* Playback */}
       <div className="toolbar-section">
         <button className={`btn ${isPlaying ? 'btn-danger' : 'btn-play'}`} onClick={handlePlay}>
-          {isPlaying ? '⏹ Stop' : '▶ Play'}
+            {isPlaying ? `⏹ ${translate('stop')}` : `▶ ${translate('play')}`}
         </button>
       </div>
 
       {/* Save & Export */}
       <div className="toolbar-section toolbar-right">
         <button className="btn btn-secondary" onClick={onSave}>
-          💾 Guardar
+            💾 {translate('save')}
         </button>
         <button className="btn btn-secondary" onClick={onExportTXT}>
           📄 TXT
         </button>
         <button className="btn btn-secondary" onClick={onCopyTXT}>
-          📋 Copiar
+            📋 {translate('copy')}
         </button>
         <button className="btn btn-secondary" onClick={onExportImage}>
-          🖼 Imagen
+            🖼 {translate('image')}
         </button>
       </div>
     </div>

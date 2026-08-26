@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useSong } from '../../context/SongContext';
 import { TUNINGS } from '../../utils/noteUtils';
+import { useLanguage } from '../../context/LanguageContext';
 
 /**
  * Text-based tab input grid below the score.
@@ -9,6 +10,7 @@ import { TUNINGS } from '../../utils/noteUtils';
  */
 export default function TabInput() {
   const { state, dispatch } = useSong();
+  const { translate } = useLanguage();
   const [editCell, setEditCell] = useState(null); // { noteId, str }
   const [inputVal, setInputVal] = useState('');
   const inputRef = useRef(null);
@@ -125,7 +127,7 @@ export default function TabInput() {
                         key={note.id}
                         className={`tab-cell ${isSelected ? 'selected' : ''}`}
                         onClick={() => handleCellClick(mIdx, note.id, str, fret)}
-                        title={`Compás ${mIdx + 1}, nota ${nIdx + 1}, cuerda ${label}`}
+                        title={translate('measureInfo', { measure: mIdx + 1, note: nIdx + 1, string: label })}
                       >
                         {isEditing ? (
                           <input
